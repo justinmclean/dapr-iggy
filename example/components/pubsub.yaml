@@ -1,0 +1,14 @@
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: orders-pubsub
+spec:
+  type: pubsub.iggy
+  version: v1
+  metadata:
+    - name: address
+      value: iggy:8090
+    - name: username
+      value: iggy
+    - name: password
+      value: iggy

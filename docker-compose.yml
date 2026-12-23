@@ -1,0 +1,38 @@
+# Iggy servers for the tests, one plain and one with TLS. Each listens on the
+# same port inside and outside its container, so the address it tells clients
+# about is one they can reach.
+x-iggy: &iggy
+  image: apache/iggy:0.10.0
+  cap_add:
+    - SYS_NICE
+  security_opt:
+    - seccomp=unconfined
+  ulimits:
+    memlock: -1
+
+services:
+  iggy:
+    <<: *iggy
+    container_name: dapr-iggy
+    environment:
+      IGGY_ROOT_USERNAME: iggy
+      IGGY_ROOT_PASSWORD: iggy
+      IGGY_TCP_ADDRESS: 0.0.0.0:18290
+      IGGY_NODE_ADVERTISED_ADDRESS: localhost
+      IGGY_SHARDING_CPU_ALLOCATION: "2"
+    ports:
+      - "127.0.0.1:18290:18290"
+
+  iggy-tls:
+    <<: *iggy
+    container_name: dapr-iggy-tls
+    environment:
+      IGGY_ROOT_USERNAME: iggy
+      IGGY_ROOT_PASSWORD: iggy
+      IGGY_TCP_ADDRESS: 0.0.0.0:18291
+      IGGY_NODE_ADVERTISED_ADDRESS: localhost
+      IGGY_SHARDING_CPU_ALLOCATION: "2"
+      IGGY_TCP_TLS_ENABLED: "true"
+      IGGY_TCP_TLS_SELF_SIGNED: "true"
+    ports:
+      - "127.0.0.1:18291:18291"

@@ -1,0 +1,56 @@
+# An app that receives orders from Iggy through Dapr. See the README.
+name: dapr-iggy-example
+
+services:
+  iggy:
+    image: apache/iggy:0.10.0
+    environment:
+      IGGY_ROOT_USERNAME: iggy
+      IGGY_ROOT_PASSWORD: iggy
+      IGGY_TCP_ADDRESS: 0.0.0.0:8090
+      IGGY_NODE_ADVERTISED_ADDRESS: iggy
+      IGGY_SHARDING_CPU_ALLOCATION: "2"
+    cap_add:
+      - SYS_NICE
+    security_opt:
+      - seccomp=unconfined
+    ulimits:
+      memlock: -1
+
+  # The Iggy component. It shares a folder of Unix sockets with the sidecar.
+  component:
+    build: ..
+    depends_on:
+      - iggy
+    volumes:
+      - sockets:/tmp/dapr-components-sockets
+
+  sidecar:
+    image: daprio/daprd:1.19.3
+    command:
+      - ./daprd
+      - --app-id=orders
+      - --app-port=8080
+      - --app-channel-address=app
+      - --dapr-http-port=3500
+      - --dapr-listen-addresses=0.0.0.0
+      - --resources-path=/components
+    depends_on:
+      - app
+      - component
+    restart: on-failure
+    ports:
+      - "127.0.0.1:13500:3500"
+    volumes:
+      - sockets:/tmp/dapr-components-sockets
+      - ./components:/components:ro
+
+  app:
+    image: golang:1.27
+    working_dir: /app
+    command: go run main.go
+    volumes:
+      - ./app:/app:ro
+
+volumes:
+  sockets:
